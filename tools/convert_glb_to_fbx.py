@@ -174,7 +174,7 @@ for src in sorted(source_dir.glob("*.glb")):
                 if obj.type != "MESH":
                     continue
                 obj.data = obj.data.copy()
-                if len(obj.data.polygons) > 250:
+                if len(obj.data.polygons) > 50:
                     modifier = obj.modifiers.new("HH_" + lod_name + "_Decimate", "DECIMATE")
                     modifier.ratio = ratio
                     bpy.ops.object.select_all(action="DESELECT")
