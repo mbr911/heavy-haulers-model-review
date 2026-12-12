@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - '*.glb'
+      - 'README.md'
       - '.github/workflows/model-inspection.yml'
       - 'tools/inspect_glb.py'
   workflow_dispatch:
