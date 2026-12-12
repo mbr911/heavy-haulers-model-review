@@ -60,12 +60,12 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          TAG="truck-model-candidates-2026-12-12-v3"
+          TAG="truck-model-candidates-2026-12-12-v4"
           gh release create "$TAG" \
             converted/*.fbx \
             converted/conversion-report.json \
             converted/model-manifest.json \
             converted/SHA256SUMS.txt \
             --target "$GITHUB_SHA" \
-            --title "Heavy Haulers truck model candidates v3" \
+            --title "Heavy Haulers truck model candidates v4" \
             --notes "Converted FBX models and structural manifest for Unity Editor import. No runtime or device validation is implied."
