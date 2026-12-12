@@ -10,7 +10,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   convert:
@@ -48,4 +48,19 @@ jobs:
           path: |
             converted/*.fbx
             converted/conversion-report.json
+            converted/model-manifest.json
           if-no-files-found: error
+
+      - name: Publish permanent Unity import package
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="truck-model-candidates-2026-12-12-v1"
+          gh release create "$TAG" \
+            converted/dump-truck-v1-lod0.fbx \
+            converted/tipper-truck.fbx \
+            converted/conversion-report.json \
+            converted/model-manifest.json \
+            --target "$GITHUB_SHA" \
+            --title "Heavy Haulers truck model candidates v1" \
+            --notes "Converted FBX models and structural manifest for Unity Editor import. No runtime or device validation is implied."
