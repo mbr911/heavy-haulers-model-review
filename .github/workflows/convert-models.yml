@@ -17,11 +17,19 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
-      - name: Install Basis Universal texture transcoder
+      - name: Build Basis Universal texture transcoder
         run: |
           sudo apt-get update
-          sudo apt-get install -y gpu-basis-universal
-          command -v basisu
+          sudo apt-get install -y build-essential cmake git
+          git clone --depth 1 https://github.com/BinomialLLC/basis_universal.git /tmp/basis_universal
+          cmake -S /tmp/basis_universal -B /tmp/basis_universal/build \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DBASISU_EXAMPLES=OFF \
+            -DBASISU_ZSTD=ON \
+            -DBASISU_SSE=ON
+          cmake --build /tmp/basis_universal/build --target basisu --parallel 2
+          test -s /tmp/basis_universal/bin/basisu
+          sudo install -m 0755 /tmp/basis_universal/bin/basisu /usr/local/bin/basisu
           basisu -help >/dev/null 2>&1 || true
       - name: Install Blender 5.2.5 LTS
         run: |
