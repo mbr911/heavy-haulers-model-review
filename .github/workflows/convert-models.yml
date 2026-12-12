@@ -41,6 +41,10 @@ jobs:
           MODEL_SOURCE_DIR: .
           MODEL_OUTPUT_DIR: converted
         run: /opt/blender-5.2.5-linux-x64/blender --background --python tools/convert_glb_to_fbx.py
+      - name: Generate package checksums
+        run: |
+          cd converted
+          sha256sum *.fbx conversion-report.json model-manifest.json > SHA256SUMS.txt
       - name: Upload Unity-ready conversion package
         uses: actions/upload-artifact@v4
         with:
@@ -49,18 +53,20 @@ jobs:
             converted/*.fbx
             converted/conversion-report.json
             converted/model-manifest.json
+            converted/SHA256SUMS.txt
           if-no-files-found: error
 
       - name: Publish permanent Unity import package
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          TAG="truck-model-candidates-2026-12-12-v1"
+          TAG="truck-model-candidates-2026-12-12-v2"
           gh release create "$TAG" \
             converted/dump-truck-v1-lod0.fbx \
             converted/tipper-truck.fbx \
             converted/conversion-report.json \
             converted/model-manifest.json \
+            converted/SHA256SUMS.txt \
             --target "$GITHUB_SHA" \
-            --title "Heavy Haulers truck model candidates v1" \
+            --title "Heavy Haulers truck model candidates v2" \
             --notes "Converted FBX models and structural manifest for Unity Editor import. No runtime or device validation is implied."
