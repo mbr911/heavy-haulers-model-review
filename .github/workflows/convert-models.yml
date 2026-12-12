@@ -19,7 +19,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Install Blender 5.2.5 LTS
         run: |
-          curl -L --retry 3 -o /tmp/blender.tar.xz https://download.blender.org/release/Blender5.2/blender-5.2.5-linux-x64.tar.xz
+          curl -fL --retry 3 --retry-all-errors -o /tmp/blender.tar.xz https://mirror.blender.org/release/Blender5.2/blender-5.2.5-linux-x64.tar.xz
           tar -xf /tmp/blender.tar.xz -C /opt
           /opt/blender-5.2.5-linux-x64/blender --version
       - name: Convert GLB models to FBX
