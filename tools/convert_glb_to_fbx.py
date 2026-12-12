@@ -157,6 +157,57 @@ for src in sorted(source_dir.glob("*.glb")):
         )
         if not dest.exists() or dest.stat().st_size == 0:
             raise RuntimeError("FBX export produced an empty file")
+
+        lod_results = []
+        for lod_name, ratio in (("LOD1", 0.5), ("LOD2", 0.2)):
+            bpy.ops.object.select_all(action="SELECT")
+            bpy.ops.object.duplicate()
+            duplicates = list(bpy.context.selected_objects)
+            lod_triangles = 0
+
+            for obj in duplicates:
+                original_name = obj.name
+                if len(original_name) > 4 and original_name[-4] == "." and original_name[-3:].isdigit():
+                    original_name = original_name[:-4]
+                obj.name = original_name + "_" + lod_name
+
+                if obj.type != "MESH":
+                    continue
+                obj.data = obj.data.copy()
+                if len(obj.data.polygons) > 250:
+                    modifier = obj.modifiers.new("HH_" + lod_name + "_Decimate", "DECIMATE")
+                    modifier.ratio = ratio
+                    bpy.ops.object.select_all(action="DESELECT")
+                    obj.select_set(True)
+                    bpy.context.view_layer.objects.active = obj
+                    bpy.ops.object.modifier_apply(modifier=modifier.name)
+                for polygon in obj.data.polygons:
+                    lod_triangles += max(0, len(polygon.vertices) - 2)
+
+            bpy.ops.object.select_all(action="DESELECT")
+            for obj in duplicates:
+                obj.select_set(True)
+            mesh_duplicate = next((obj for obj in duplicates if obj.type == "MESH"), None)
+            if mesh_duplicate is None:
+                raise RuntimeError("LOD generation produced no mesh objects for " + lod_name)
+            bpy.context.view_layer.objects.active = mesh_duplicate
+            lod_dest = out_dir / (src.stem + "_" + lod_name + ".fbx")
+            bpy.ops.export_scene.fbx(
+                filepath=str(lod_dest), use_selection=True, object_types={"MESH", "EMPTY"},
+                apply_unit_scale=True, apply_scale_options="FBX_SCALE_ALL",
+                add_leaf_bones=False, bake_anim=False, path_mode="AUTO",
+                embed_textures=False, mesh_smooth_type="FACE"
+            )
+            if not lod_dest.exists() or lod_dest.stat().st_size == 0:
+                raise RuntimeError("LOD FBX export produced an empty file: " + lod_dest.name)
+            lod_results.append({
+                "name": lod_name, "fbx": lod_dest.name,
+                "fbx_bytes": lod_dest.stat().st_size,
+                "triangles": lod_triangles, "decimate_ratio": ratio
+            })
+            for obj in duplicates:
+                bpy.data.objects.remove(obj, do_unlink=True)
+
         results.append({
             "source": src.name, "fbx": dest.name, "fbx_bytes": dest.stat().st_size,
             "objects": len(bpy.context.scene.objects),
@@ -164,6 +215,7 @@ for src in sorted(source_dir.glob("*.glb")):
             "materials": len(bpy.data.materials),
             "textures_loaded": len(texture_images),
             "ktx2_textures_transcoded_to_png": decoded_textures,
+            "lods": lod_results,
             "status": "converted"
         })
     except Exception as exc:
