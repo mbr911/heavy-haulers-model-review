@@ -71,12 +71,12 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          TAG="truck-model-candidates-2026-12-12-v5"
+          TAG="truck-model-candidates-2026-12-12-v6"
           gh release create "$TAG" \
             converted/*.fbx \
             converted/conversion-report.json \
             converted/model-manifest.json \
             converted/SHA256SUMS.txt \
             --target "$GITHUB_SHA" \
-            --title "Heavy Haulers truck model candidates v5" \
-            --notes "Converted FBX models and structural manifest for Unity Editor import. No runtime or device validation is implied."
+            --title "Heavy Haulers truck model candidates v6" \
+            --notes "Converted FBX models and structural manifest for Unity Editor import. Tevy official LOD1/LOD2 textures are embedded in their FBX files. No runtime or device validation is implied."
