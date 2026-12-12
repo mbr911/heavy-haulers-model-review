@@ -187,8 +187,8 @@ for src in sorted(source_dir.glob("*.glb")):
                 bpy.ops.export_scene.fbx(
                     filepath=str(lod_dest), use_selection=False, object_types={"MESH", "EMPTY"},
                     apply_unit_scale=True, apply_scale_options="FBX_SCALE_ALL",
-                    add_leaf_bones=False, bake_anim=False, path_mode="AUTO",
-                    embed_textures=False, mesh_smooth_type="FACE"
+                    add_leaf_bones=False, bake_anim=False, path_mode="COPY",
+                    embed_textures=True, mesh_smooth_type="FACE"
                 )
                 if not lod_dest.exists() or lod_dest.stat().st_size == 0:
                     raise RuntimeError("Official LOD FBX export produced an empty file: " + lod_dest.name)
@@ -196,7 +196,8 @@ for src in sorted(source_dir.glob("*.glb")):
                     "name": lod_name, "fbx": lod_dest.name,
                     "fbx_bytes": lod_dest.stat().st_size,
                     "triangles": lod_triangles, "source": "official",
-                    "textures_transcoded": decoded_lod_textures
+                    "textures_transcoded": decoded_lod_textures,
+                    "textures_embedded": True
                 })
         else:
             for lod_name, ratio in (("LOD1", 0.5), ("LOD2", 0.2)):
