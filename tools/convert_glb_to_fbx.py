@@ -1,5 +1,6 @@
 import bpy, json, os, sys, struct, subprocess, shutil
 from pathlib import Path
+from mathutils import Vector
 
 source_dir = Path(os.environ.get("MODEL_SOURCE_DIR", ".")).resolve()
 out_dir = Path(os.environ.get("MODEL_OUTPUT_DIR", "converted")).resolve()
@@ -91,6 +92,7 @@ def prepare_ktx2_glb(src, dst):
     return dst, decoded_count
 
 results = []
+model_manifests = []
 for src in sorted(source_dir.glob("*.glb")):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     try:
@@ -105,6 +107,47 @@ for src in sorted(source_dir.glob("*.glb")):
         for obj in mesh_objects:
             obj.select_set(True)
         bpy.context.view_layer.objects.active = mesh_objects[0]
+
+        scene_objects = []
+        for obj in sorted(bpy.context.scene.objects, key=lambda item: item.name.lower()):
+            world_corners = [obj.matrix_world @ Vector(corner) for corner in obj.bound_box] if obj.type == "MESH" else []
+            world_min = [min(v[i] for v in world_corners) for i in range(3)] if world_corners else None
+            world_max = [max(v[i] for v in world_corners) for i in range(3)] if world_corners else None
+            lower = obj.name.lower()
+            role = (
+                "wheel" if any(token in lower for token in ("wheel", "tyre", "tire", "reifen")) else
+                "dump_body" if any(token in lower for token in ("bed", "tipper", "dump", "cargo_box", "body")) else
+                "hydraulic" if any(token in lower for token in ("hydraulic", "hoist", "cylinder", "ram", "piston")) else
+                "steering" if any(token in lower for token in ("steering", "steer")) else
+                "chassis" if any(token in lower for token in ("chassis", "frame", "axle")) else
+                "other"
+            )
+            scene_objects.append({
+                "name": obj.name,
+                "type": obj.type,
+                "parent": obj.parent.name if obj.parent else None,
+                "role_hint": role,
+                "local_location": [round(float(v), 6) for v in obj.location],
+                "local_rotation_euler": [round(float(v), 6) for v in obj.rotation_euler],
+                "local_scale": [round(float(v), 6) for v in obj.scale],
+                "world_matrix": [[round(float(value), 6) for value in row] for row in obj.matrix_world],
+                "dimensions": [round(float(v), 6) for v in obj.dimensions],
+                "world_bounds_min": [round(float(v), 6) for v in world_min] if world_min else None,
+                "world_bounds_max": [round(float(v), 6) for v in world_max] if world_max else None,
+                "vertices": len(obj.data.vertices) if obj.type == "MESH" else 0,
+                "polygons": len(obj.data.polygons) if obj.type == "MESH" else 0,
+                "materials": [slot.material.name if slot.material else None for slot in obj.material_slots]
+            })
+
+        model_manifests.append({
+            "source": src.name,
+            "fbx": src.stem + ".fbx",
+            "scene_objects": scene_objects,
+            "mesh_object_count": len(mesh_objects),
+            "material_count": len(bpy.data.materials),
+            "loaded_image_count": len(texture_images)
+        })
+
         dest = out_dir / (src.stem + ".fbx")
         bpy.ops.export_scene.fbx(
             filepath=str(dest), use_selection=False, object_types={"MESH", "EMPTY"},
@@ -127,6 +170,11 @@ for src in sorted(source_dir.glob("*.glb")):
         results.append({"source": src.name, "status": "failed", "error": str(exc)})
         print(f"CONVERSION FAILED: {src.name}: {exc}", file=sys.stderr)
 (out_dir / "conversion-report.json").write_text(json.dumps(results, indent=2), encoding="utf-8")
+(out_dir / "model-manifest.json").write_text(json.dumps({
+    "schema_version": 1,
+    "coordinate_system": "Blender world coordinates in metres before FBX axis conversion",
+    "models": model_manifests
+}, indent=2), encoding="utf-8")
 print(json.dumps(results, indent=2))
 if not results or any(r["status"] != "converted" for r in results):
     raise SystemExit(1)
