@@ -17,15 +17,16 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
-      - name: Install Blender
+      - name: Install Blender 5.2.5 LTS
         run: |
-          sudo apt-get update
-          sudo apt-get install -y blender python3-numpy
+          curl -L --retry 3 -o /tmp/blender.tar.xz https://download.blender.org/release/Blender5.2/blender-5.2.5-linux-x64.tar.xz
+          tar -xf /tmp/blender.tar.xz -C /opt
+          /opt/blender-5.2.5-linux-x64/blender --version
       - name: Convert GLB models to FBX
         env:
           MODEL_SOURCE_DIR: .
           MODEL_OUTPUT_DIR: converted
-        run: blender --background --python tools/convert_glb_to_fbx.py
+        run: /opt/blender-5.2.5-linux-x64/blender --background --python tools/convert_glb_to_fbx.py
       - name: Upload Unity-ready conversion package
         uses: actions/upload-artifact@v4
         with:
