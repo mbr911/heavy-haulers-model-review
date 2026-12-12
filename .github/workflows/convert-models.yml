@@ -1,0 +1,34 @@
+name: Prepare truck models for Unity
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'tools/convert_glb_to_fbx.py'
+      - '.github/workflows/convert-models.yml'
+      - 'README.md'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  convert:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Blender
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y blender
+      - name: Convert GLB models to FBX
+        env:
+          MODEL_SOURCE_DIR: .
+          MODEL_OUTPUT_DIR: converted
+        run: blender --background --python tools/convert_glb_to_fbx.py
+      - name: Upload Unity-ready conversion package
+        uses: actions/upload-artifact@v4
+        with:
+          name: truck-model-fbx-preparation
+          path: converted/
+          if-no-files-found: error
