@@ -17,6 +17,17 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
+      - name: Download official Tevy LOD source models
+        run: |
+          mkdir -p official-lods
+          curl -fL --retry 3 --retry-all-errors \
+            https://tevy.dev/models/dump-truck/v1/lod1.glb \
+            -o official-lods/dump-truck-v1-lod1.glb
+          curl -fL --retry 3 --retry-all-errors \
+            https://tevy.dev/models/dump-truck/v1/lod2.glb \
+            -o official-lods/dump-truck-v1-lod2.glb
+          test -s official-lods/dump-truck-v1-lod1.glb
+          test -s official-lods/dump-truck-v1-lod2.glb
       - name: Build Basis Universal texture transcoder
         run: |
           sudo apt-get update
@@ -60,12 +71,12 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          TAG="truck-model-candidates-2026-12-12-v4"
+          TAG="truck-model-candidates-2026-12-12-v5"
           gh release create "$TAG" \
             converted/*.fbx \
             converted/conversion-report.json \
             converted/model-manifest.json \
             converted/SHA256SUMS.txt \
             --target "$GITHUB_SHA" \
-            --title "Heavy Haulers truck model candidates v4" \
+            --title "Heavy Haulers truck model candidates v5" \
             --notes "Converted FBX models and structural manifest for Unity Editor import. No runtime or device validation is implied."
