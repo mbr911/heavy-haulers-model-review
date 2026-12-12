@@ -5,3 +5,5 @@ Automated static GLB inspection and GLB-to-FBX preparation workflows are configu
 
 
 Model conversion workflow now installs the system NumPy package required by Blender's glTF importer.
+
+Conversion runner pinned to Blender 5.2.5 LTS because Blender 4.0 does not support EXT_meshopt_compression.
