@@ -1,0 +1,30 @@
+name: Inspect uploaded truck models
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '*.glb'
+      - '.github/workflows/model-inspection.yml'
+      - 'tools/inspect_glb.py'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Inspect GLB containers and scene structure
+        run: python tools/inspect_glb.py
+      - name: Upload review report
+        uses: actions/upload-artifact@v4
+        with:
+          name: truck-model-static-review
+          path: model-review/
+          if-no-files-found: error
