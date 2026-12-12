@@ -17,6 +17,12 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
+      - name: Install Basis Universal texture transcoder
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gpu-basis-universal
+          command -v basisu
+          basisu -help >/dev/null 2>&1 || true
       - name: Install Blender 5.2.5 LTS
         run: |
           curl -fL --retry 3 --retry-all-errors -o /tmp/blender.tar.xz https://mirror.blender.org/release/Blender5.2/blender-5.2.5-linux-x64.tar.xz
